@@ -236,8 +236,10 @@
 
     label {
       display: block;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
       color: var(--text-muted);
       margin-bottom: 6px;
     }
@@ -267,13 +269,21 @@
 
     .coords-grid {
       display: grid;
-      grid-template-columns: 1.2fr 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .player-guild-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
     }
 
     .action-btn {
       width: 100%;
-      margin-top: 6px;
+      margin-top: 4px;
       padding: 13px;
       border: none;
       border-radius: 11px;
@@ -296,6 +306,19 @@
       opacity: 0.6;
       cursor: not-allowed;
       transform: none;
+    }
+
+    .guild-note {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .guild-note strong {
+      color: var(--text-main);
     }
 
     .error-banner {
@@ -570,26 +593,42 @@
       </div>
 
       <div class="field">
-        <label>Voucher Code</label>
+        <label>Code</label>
         <input type="text" id="voucher_code" class="mono" placeholder="LM-XXXX-XXXX" />
       </div>
 
-      <div class="field">
-        <label>In-Game Player Name</label>
-        <input type="text" id="player_name" placeholder="Exact castle name" />
+      <div class="coords-grid">
+        <div>
+          <label>Kingdom</label>
+          <input type="number" id="kingdom" placeholder="850" />
+        </div>
+        <div>
+          <label>X</label>
+          <input type="number" id="x" placeholder="271" />
+        </div>
+        <div>
+          <label>Y</label>
+          <input type="number" id="y" placeholder="395" />
+        </div>
       </div>
 
-      <div class="field">
-        <label>Castle Coordinates</label>
-        <div class="coords-grid">
-          <input type="number" id="kingdom" placeholder="Kingdom" />
-          <input type="number" id="x" placeholder="X" />
-          <input type="number" id="y" placeholder="Y" />
+      <div class="player-guild-grid">
+        <div>
+          <label>Player</label>
+          <input type="text" id="player_name" placeholder="Castle name" />
+        </div>
+        <div>
+          <label>Guild</label>
+          <input type="text" id="guild_tag" class="mono" placeholder="TAG" />
         </div>
       </div>
 
       <button class="action-btn" id="redeemBtn" onclick="redeem()">Redeem Voucher Now</button>
       <div class="error-banner" id="redeemError"></div>
+
+      <div class="guild-note">
+        ⚠ Guild must be <strong>open</strong> · No might limit · At least <strong>15 spots</strong>
+      </div>
     </div>
 
     <!-- Tab 2: Check Order Status -->
@@ -672,9 +711,18 @@
       if (xMatch) document.getElementById('x').value = xMatch[1];
       if (yMatch) document.getElementById('y').value = yMatch[1];
 
-      let namePart = raw.split(/K\s*:\s*\d+/i)[0].trim();
-      namePart = namePart.replace(/^\[[^\]]+\]\s*/, '').trim();
-      if (namePart) document.getElementById('player_name').value = namePart;
+      let beforeCoords = raw.split(/K\s*:\s*\d+/i)[0].trim();
+
+      // Extract [GUILD] tag into Guild field
+      const guildMatch = beforeCoords.match(/^\[([^\]]+)\]/);
+      if (guildMatch) {
+        document.getElementById('guild_tag').value = guildMatch[1].trim();
+        beforeCoords = beforeCoords.replace(/^\[[^\]]+\]\s*/, '').trim();
+      }
+
+      if (beforeCoords) {
+        document.getElementById('player_name').value = beforeCoords;
+      }
 
       btn.textContent = 'Filled ✓';
       setTimeout(() => { btn.textContent = 'Auto'; }, 1400);
@@ -749,13 +797,14 @@
       const payload = {
         voucher_code: document.getElementById('voucher_code').value.trim(),
         player_name: document.getElementById('player_name').value.trim(),
+        guild: document.getElementById('guild_tag').value.trim(),
         kingdom: document.getElementById('kingdom').value.trim(),
         x: document.getElementById('x').value.trim(),
         y: document.getElementById('y').value.trim()
       };
 
       if (!payload.voucher_code || !payload.player_name || !payload.kingdom || !payload.x || !payload.y) {
-        errBox.textContent = 'Please fill in all fields before redeeming.';
+        errBox.textContent = 'Please fill in all required fields before redeeming.';
         errBox.style.display = 'block';
         return;
       }
